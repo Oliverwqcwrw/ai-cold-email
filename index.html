@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cold Email Generator – AI-Powered Outreach</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✉️</text></svg>">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2330;
+    --border: #30363d;
+    --blue: #2188ff;
+    --blue-dark: #1a6fcf;
+    --blue-glow: rgba(33,136,255,0.15);
+    --text: #e6edf3;
+    --text-muted: #8b949e;
+    --green: #3fb950;
+    --radius: 12px;
+  }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 100vh; }
+
+  /* Header */
+  header { background: linear-gradient(135deg, #0d1117 0%, #161b22 100%); border-bottom: 1px solid var(--border); padding: 28px 24px; text-align: center; position: relative; }
+  header::after { content: ''; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 200px; height: 2px; background: linear-gradient(90deg, transparent, var(--blue), transparent); }
+  .logo { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 8px; }
+  .logo-icon { font-size: 32px; }
+  h1 { font-size: clamp(1.6rem, 4vw, 2.4rem); font-weight: 700; background: linear-gradient(135deg, #ffffff, var(--blue)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .subtitle { color: var(--text-muted); font-size: 1rem; margin-top: 4px; }
+
+  /* Settings bar */
+  .settings-bar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 24px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: center; }
+  .settings-bar label { font-size: 0.8rem; color: var(--text-muted); margin-right: 4px; }
+  .settings-bar select, .settings-bar input[type="password"] { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 6px 10px; border-radius: 8px; font-size: 0.85rem; outline: none; transition: border-color .2s; }
+  .settings-bar select:focus, .settings-bar input[type="password"]:focus { border-color: var(--blue); }
+  .settings-bar input[type="password"] { width: 240px; }
+  .api-group { display: flex; align-items: center; gap: 6px; }
+
+  /* Main layout */
+  main { max-width: 1300px; margin: 0 auto; padding: 32px 20px; display: grid; grid-template-columns: 420px 1fr; gap: 32px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+
+  /* Form panel */
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; }
+  .panel-title { font-size: 1rem; font-weight: 600; color: var(--blue); margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+  .panel-title::before { content: ''; display: inline-block; width: 4px; height: 18px; background: var(--blue); border-radius: 2px; }
+
+  .form-group { margin-bottom: 18px; }
+  label.field-label { display: block; font-size: 0.82rem; color: var(--text-muted); margin-bottom: 6px; font-weight: 500; letter-spacing: 0.3px; }
+  input[type="text"], textarea, select.field-select {
+    width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
+    padding: 10px 14px; border-radius: 8px; font-size: 0.9rem; outline: none; transition: border-color .2s, box-shadow .2s;
+    font-family: inherit;
+  }
+  input[type="text"]:focus, textarea:focus, select.field-select:focus {
+    border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-glow);
+  }
+  textarea { resize: vertical; min-height: 100px; line-height: 1.5; }
+
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .btn-generate {
+    width: 100%; padding: 14px; background: linear-gradient(135deg, var(--blue), var(--blue-dark));
+    color: #fff; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600;
+    cursor: pointer; transition: opacity .2s, transform .1s; margin-top: 8px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-generate:hover { opacity: 0.9; }
+  .btn-generate:active { transform: scale(0.98); }
+  .btn-generate:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Spinner */
+  .spinner { width: 18px; height: 18px; border: 2px solid rgba(255,255,255,.3); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Results panel */
+  .results-panel { display: flex; flex-direction: column; gap: 20px; }
+  .empty-state { background: var(--surface); border: 1px dashed var(--border); border-radius: var(--radius); padding: 60px 24px; text-align: center; color: var(--text-muted); }
+  .empty-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.4; }
+  .empty-state p { font-size: 0.95rem; }
+
+  .email-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; transition: border-color .2s; }
+  .email-card:hover { border-color: var(--blue); }
+  .card-header { background: var(--surface2); padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); }
+  .card-version { display: flex; align-items: center; gap: 10px; }
+  .version-badge { background: var(--blue); color: #fff; font-size: 0.75rem; font-weight: 700; padding: 3px 10px; border-radius: 20px; }
+  .style-tag { background: rgba(33,136,255,.15); color: var(--blue); border: 1px solid rgba(33,136,255,.3); font-size: 0.75rem; padding: 2px 8px; border-radius: 20px; }
+  .word-count { font-size: 0.78rem; color: var(--text-muted); }
+  .card-body { padding: 20px; }
+  .subject-line { font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; }
+  .subject-text { font-size: 1rem; font-weight: 600; color: var(--text); margin-bottom: 16px; padding: 10px 14px; background: var(--bg); border-radius: 6px; border-left: 3px solid var(--blue); }
+  .body-label { font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; }
+  .body-text { font-size: 0.9rem; color: var(--text); line-height: 1.7; white-space: pre-wrap; }
+  .card-footer { padding: 12px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+  .btn-copy {
+    padding: 7px 16px; border-radius: 6px; font-size: 0.83rem; font-weight: 500; cursor: pointer;
+    border: 1px solid var(--border); background: var(--bg); color: var(--text-muted); transition: all .2s; display: flex; align-items: center; gap: 6px;
+  }
+  .btn-copy:hover { border-color: var(--blue); color: var(--blue); }
+  .btn-copy.copied { border-color: var(--green); color: var(--green); }
+  .btn-copy-all { padding: 7px 16px; border-radius: 6px; font-size: 0.83rem; font-weight: 500; cursor: pointer; border: 1px solid var(--blue); background: var(--blue-glow); color: var(--blue); transition: all .2s; }
+  .btn-copy-all:hover { background: var(--blue); color: #fff; }
+
+  /* Error */
+  .error-box { background: rgba(248,81,73,.1); border: 1px solid rgba(248,81,73,.4); border-radius: 8px; padding: 14px 16px; color: #f85149; font-size: 0.88rem; }
+
+  /* Donate */
+  footer { border-top: 1px solid var(--border); padding: 40px 24px; text-align: center; }
+  .donate-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 6px; }
+  .donate-sub { color: var(--text-muted); font-size: 0.88rem; margin-bottom: 24px; }
+  .donate-cards { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; }
+  .donate-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 24px; min-width: 220px; }
+  .donate-card h4 { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 10px; }
+  .donate-card img { display: block; margin: 0 auto 10px; border-radius: 8px; }
+  .donate-addr { font-size: 0.72rem; color: var(--text-muted); word-break: break-all; font-family: monospace; background: var(--bg); padding: 6px 8px; border-radius: 6px; }
+  .crypto-icon { font-size: 1.4rem; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="logo-icon">✉️</span>
+    <h1>Cold Email Generator</h1>
+  </div>
+  <p class="subtitle">Personalized outreach that actually gets replies</p>
+</header>
+
+<div class="settings-bar">
+  <div class="api-group">
+    <label>AI Provider:</label>
+    <select id="providerSelect">
+      <option value="groq">Groq (Default)</option>
+      <option value="openrouter">OpenRouter</option>
+      <option value="deepseek">DeepSeek</option>
+      <option value="openai">OpenAI</option>
+    </select>
+  </div>
+  <div class="api-group">
+    <label>API Key:</label>
+    <input type="password" id="apiKeyInput" placeholder="Enter API key…" autocomplete="off">
+  </div>
+</div>
+
+<main>
+  <!-- LEFT: Form -->
+  <div class="panel">
+    <div class="panel-title">Compose Your Outreach</div>
+
+    <div class="form-group">
+      <label class="field-label">Your Name / Role *</label>
+      <input type="text" id="senderName" placeholder="e.g. Alex Chen, Growth Lead at Acme">
+    </div>
+
+    <div class="form-group">
+      <label class="field-label">Your Service / Product *</label>
+      <input type="text" id="senderService" placeholder="e.g. AI-powered sales automation SaaS">
+    </div>
+
+    <div class="form-group">
+      <label class="field-label">Prospect Name (optional)</label>
+      <input type="text" id="prospectName" placeholder="e.g. Sarah Johnson">
+    </div>
+
+    <div class="form-group">
+      <label class="field-label">Prospect Company / Background *</label>
+      <textarea id="prospectBg" placeholder="Paste their LinkedIn bio, company description, or any relevant context…"></textarea>
+    </div>
+
+    <div class="row-2">
+      <div class="form-group">
+        <label class="field-label">Desired Action *</label>
+        <select class="field-select" id="desiredAction">
+          <option value="Book a 15-min demo call">Book a Demo</option>
+          <option value="Schedule a discovery call">Discovery Call</option>
+          <option value="Explore a partnership">Partnership</option>
+          <option value="Reply with interest">Just Reply</option>
+          <option value="Sign up for a free trial">Free Trial</option>
+          <option value="Review our proposal">Review Proposal</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="field-label">Email Tone *</label>
+        <select class="field-select" id="emailTone">
+          <option value="Professional">Professional</option>
+          <option value="Friendly">Friendly</option>
+          <option value="Bold">Bold</option>
+          <option value="Concise">Concise</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="btn-generate" id="generateBtn" onclick="generateEmails()">
+      <span id="btnText">✨ Generate Emails</span>
+    </button>
+    <div id="errorBox" style="margin-top:14px;display:none;"></div>
+  </div>
+
+  <!-- RIGHT: Results -->
+  <div class="results-panel" id="resultsPanel">
+    <div class="empty-state" id="emptyState">
+      <div class="empty-icon">📭</div>
+      <p>Fill in the form and click <strong>Generate Emails</strong><br>to get 3 personalized cold email versions.</p>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="donate-title">☕ Support This Tool</div>
+  <div class="donate-sub">If this saved you time, consider buying me a coffee!</div>
+  <div class="donate-cards">
+    <div class="donate-card">
+      <div class="crypto-icon">Ξ</div>
+      <h4>ETH (ERC-20)</h4>
+      <img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=0x11e764fac3fcd4be16da43a252a62b156e06a632" alt="ETH QR" width="120" height="120">
+      <div class="donate-addr">0x11e764fac3fcd4be16da43a252a62b156e06a632</div>
+    </div>
+    <div class="donate-card">
+      <div class="crypto-icon">₮</div>
+      <h4>USDT (TRC-20)</h4>
+      <img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=TSvC67jexputnNHayVR8fpScwFmwvZV8jp" alt="USDT QR" width="120" height="120">
+      <div class="donate-addr">TSvC67jexputnNHayVR8fpScwFmwvZV8jp</div>
+    </div>
+  </div>
+</footer>
+
+<script>
+const PROVIDERS = {
+  groq:       { url: 'https://api.groq.com/openai/v1/chat/completions',        model: 'llama-3.3-70b-versatile' },
+  openrouter: { url: 'https://openrouter.ai/api/v1/chat/completions',          model: 'meta-llama/llama-3.3-70b-instruct:free' },
+  deepseek:   { url: 'https://api.deepseek.com/v1/chat/completions',           model: 'deepseek-chat' },
+  openai:     { url: 'https://api.openai.com/v1/chat/completions',             model: 'gpt-4o-mini' },
+};
+
+const SYSTEM_PROMPT = `You are an expert cold email copywriter with a track record of high reply rates. Based on the prospect and sender info provided, write 3 distinct cold email versions. Return a JSON array:
+[
+  {
+    "version": "A",
+    "style": "<style label, e.g. Problem-focused>",
+    "subject": "<compelling subject line>",
+    "body": "<email body, 80-120 words, personalized, clear value prop, single CTA>"
+  },
+  {
+    "version": "B",
+    "style": "<different style, e.g. Curiosity-driven>",
+    "subject": "<subject line>",
+    "body": "<email body>"
+  },
+  {
+    "version": "C",
+    "style": "<different style, e.g. Ultra-short>",
+    "subject": "<subject line>",
+    "body": "<email body, under 60 words>"
+  }
+]
+Each version must have a distinctly different opening, angle, and structure. Only return valid JSON.`;
+
+// Persist API key per provider
+const providerSelect = document.getElementById('providerSelect');
+const apiKeyInput = document.getElementById('apiKeyInput');
+
+function storageKey(p) { return `ceg_apikey_${p}`; }
+providerSelect.addEventListener('change', () => {
+  apiKeyInput.value = localStorage.getItem(storageKey(providerSelect.value)) || '';
+});
+apiKeyInput.addEventListener('input', () => {
+  localStorage.setItem(storageKey(providerSelect.value), apiKeyInput.value.trim());
+});
+// Load saved key
+apiKeyInput.value = localStorage.getItem(storageKey(providerSelect.value)) || '';
+
+function countWords(text) {
+  return text.trim().split(/\s+/).filter(Boolean).length;
+}
+
+function parseJSON(raw) {
+  // strip markdown code fences
+  let s = raw.trim();
+  s = s.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  return JSON.parse(s);
+}
+
+function showError(msg) {
+  const box = document.getElementById('errorBox');
+  box.innerHTML = `<div class="error-box">⚠️ ${msg}</div>`;
+  box.style.display = 'block';
+}
+function clearError() {
+  document.getElementById('errorBox').style.display = 'none';
+}
+
+async function generateEmails() {
+  clearError();
+  const senderName    = document.getElementById('senderName').value.trim();
+  const senderService = document.getElementById('senderService').value.trim();
+  const prospectName  = document.getElementById('prospectName').value.trim();
+  const prospectBg    = document.getElementById('prospectBg').value.trim();
+  const action        = document.getElementById('desiredAction').value;
+  const tone          = document.getElementById('emailTone').value;
+  const provider      = providerSelect.value;
+  const apiKey        = apiKeyInput.value.trim();
+
+  if (!senderName || !senderService || !prospectBg) {
+    showError('Please fill in Your Name/Role, Service/Product, and Prospect Background.');
+    return;
+  }
+  if (!apiKey) {
+    showError('Please enter your API key in the settings bar above.');
+    return;
+  }
+
+  const btn = document.getElementById('generateBtn');
+  const btnText = document.getElementById('btnText');
+  btn.disabled = true;
+  btnText.innerHTML = '<div class="spinner"></div> Generating…';
+
+  const userPrompt = `Sender: ${senderName}
+Service/Product: ${senderService}
+${prospectName ? `Prospect Name: ${prospectName}` : ''}
+Prospect Background: ${prospectBg}
+Desired Action: ${action}
+Tone: ${tone}
+
+Write 3 distinct cold email versions as specified.`;
+
+  const cfg = PROVIDERS[provider];
+  const headers = { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` };
+  if (provider === 'openrouter') {
+    headers['HTTP-Referer'] = location.href;
+    headers['X-Title'] = 'Cold Email Generator';
+  }
+
+  try {
+    const res = await fetch(cfg.url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        model: cfg.model,
+        messages: [
+          { role: 'system', content: SYSTEM_PROMPT },
+          { role: 'user',   content: userPrompt }
+        ],
+        temperature: 0.85,
+      })
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err?.error?.message || `HTTP ${res.status}`);
+    }
+    const data = await res.json();
+    const raw = data.choices?.[0]?.message?.content || '';
+    const emails = parseJSON(raw);
+    renderResults(emails);
+  } catch (e) {
+    showError(e.message || 'Unknown error. Check your API key and try again.');
+  } finally {
+    btn.disabled = false;
+    btnText.innerHTML = '✨ Generate Emails';
+  }
+}
+
+function renderResults(emails) {
+  const panel = document.getElementById('resultsPanel');
+  panel.innerHTML = '';
+
+  const versionColors = { A: '#2188ff', B: '#a371f7', C: '#3fb950' };
+
+  emails.forEach(email => {
+    const words = countWords((email.subject || '') + ' ' + (email.body || ''));
+    const color = versionColors[email.version] || '#2188ff';
+
+    const card = document.createElement('div');
+    card.className = 'email-card';
+    card.innerHTML = `
+      <div class="card-header">
+        <div class="card-version">
+          <span class="version-badge" style="background:${color}">Version ${email.version}</span>
+          <span class="style-tag" style="color:${color};border-color:${color}33;background:${color}18">${email.style || ''}</span>
+        </div>
+        <span class="word-count">📝 ${words} words</span>
+      </div>
+      <div class="card-body">
+        <div class="subject-line">Subject Line</div>
+        <div class="subject-text" id="subj-${email.version}">${escHtml(email.subject || '')}</div>
+        <div class="body-label">Email Body</div>
+        <div class="body-text" id="body-${email.version}">${escHtml(email.body || '')}</div>
+      </div>
+      <div class="card-footer">
+        <button class="btn-copy" onclick="copyEmail('${email.version}', this)">📋 Copy All</button>
+      </div>
+    `;
+    panel.appendChild(card);
+  });
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+async function copyEmail(version, btn) {
+  const subj = document.getElementById(`subj-${version}`)?.innerText || '';
+  const body = document.getElementById(`body-${version}`)?.innerText || '';
+  const text = `Subject: ${subj}\n\n${body}`;
+  try {
+    await navigator.clipboard.writeText(text);
+    btn.textContent = '✅ Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.innerHTML = '📋 Copy All'; btn.classList.remove('copied'); }, 2000);
+  } catch {
+    prompt('Copy manually:', text);
+  }
+}
+</script>
+</body>
+</html>
